@@ -14,10 +14,19 @@ class StoreCategoryRequest extends FormRequest
      */
     public function authorize(): bool
     {
-		$category = $this->route('category');
-		return $category instanceof Category
-			&& $this->user()->id === $category->user_id;
+		$userId = $this->user()?->id;
 
+		if ($userId === null) {
+			return false;
+		}
+
+		foreach ((array)$this->input('items', []) as $item) {
+			if ((int)($item['user_id'] ?? 0) !== $userId) {
+				return false;
+			}
+		}
+
+		return true;
     }
 
     /**
@@ -25,13 +34,13 @@ class StoreCategoryRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
-    public function rules(): array
-    {
+	public function rules(): array
+	{
 		return [
-			'items'               => ['required', 'array', 'min:1'],
-			'items.*.user_id'     => ['required', 'integer', 'exists:users,id'],
-			'items.*.name'        => ['required', 'string', 'max:255'],
-			'items.*.type'        => ['required', Rule::in(['income', 'expense'])]
+			'items' => ['required', 'array', 'min:1'],
+			'items.*.user_id' => ['required', 'integer', Rule::in([$this->user()->id])],
+			'items.*.name' => ['required', 'string', 'max:255'],
+			'items.*.type' => ['required', Rule::in(['income', 'expense'])]
 		];
-    }
+	}
 }

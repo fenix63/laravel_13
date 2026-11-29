@@ -22,8 +22,6 @@ class CategoryController extends Controller
 
 	public function getCurrentUserCategories(Request $request): JsonResponse
 	{
-		$test = '123';
-
 		return Category::index((string) $request->user()->id);
 	}
 

@@ -29,7 +29,7 @@ Route::post('/login', function (Request $request) {
 Route::middleware('auth:sanctum')->group(function () {
 	Route::get('/categories/my', [CategoryController::class, 'getCurrentUserCategories']);
 	Route::get('/categories/user/{user_id}', [CategoryController::class, 'index']);
-
+	Route::post('/categories/add/', [CategoryController::class, 'store']);
 
 	Route::apiResource('categories', CategoryController::class);
 });
@@ -37,4 +37,4 @@ Route::middleware('auth:sanctum')->group(function () {
 
 Route::get('/test/', [UserController::class, 'test']);
 
-Route::post('/categories/add/', [CategoryController::class, 'store']);
+
