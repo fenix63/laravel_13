@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Models\Category;
+use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -75,9 +76,44 @@ class CategoryController extends Controller
 
     /**
      * Remove the specified resource from storage.
+     *
+     * Категорию, к которой привязаны транзакции, удалять запрещено:
+     * иначе операции останутся без категории. В этом случае возвращаем
+     * 409 Conflict и количество связанных транзакций.
      */
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id = '')
     {
+        // POST /api/categories/delete/ присылает id в теле запроса,
+        // DELETE /api/categories/{category} — в параметре маршрута.
+        $id = $id !== '' ? $id : (string) $request->integer('id');
 
+        $category = Category::find($id);
+
+        if (! $category) {
+            return response()->json(['message' => 'Категория не найдена'], 404);
+        }
+
+        $user = $request->user();
+
+        if (! $user || $user->cannot('delete', $category)) {
+            return response()->json(['message' => 'Нет прав на удаление этой категории'], 403);
+        }
+
+        // Связь Category::transaction() в модели настроена неверно,
+        // поэтому считаем транзакции по внешнему ключу напрямую.
+        $transactionsCount = Transaction::query()
+            ->where('category_id', $category->id)
+            ->count();
+
+        if ($transactionsCount > 0) {
+            return response()->json([
+                'message' => "Нельзя удалить категорию: с ней связано транзакций — {$transactionsCount}. Сначала удалите или перенесите их.",
+                'transactions_count' => $transactionsCount,
+            ], 409);
+        }
+
+        $category->delete();
+
+        return response()->json(['result' => true]);
     }
 }

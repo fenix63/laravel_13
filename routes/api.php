@@ -30,6 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
 	Route::get('/categories/my', [CategoryController::class, 'getCurrentUserCategories']);
 	Route::get('/categories/user/{user_id}', [CategoryController::class, 'index']);
 	Route::post('/categories/add/', [CategoryController::class, 'store']);
+	Route::post('/categories/delete/', [CategoryController::class, 'destroy']);
 
 	Route::apiResource('categories', CategoryController::class);
 });
