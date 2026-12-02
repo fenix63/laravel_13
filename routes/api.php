@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
@@ -32,7 +33,11 @@ Route::middleware('auth:sanctum')->group(function () {
 	Route::post('/categories/add/', [CategoryController::class, 'store']);
 	Route::post('/categories/delete/', [CategoryController::class, 'destroy']);
 
+	Route::post('/transactions/add/',  [TransactionController::class, 'store']);
+	Route::get('/transactions/',  [TransactionController::class, 'index']);
+
 	Route::apiResource('categories', CategoryController::class);
+	Route::apiResource('transactions', TransactionController::class);
 });
 
 

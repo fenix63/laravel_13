@@ -2,63 +2,77 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreTransactionRequest;
+use App\Http\Requests\UpdateTransactionRequest;
+use App\Models\Transaction;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class TransactionController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Список транзакций текущего пользователя.
      */
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        //
+        $transactions = $request->user()
+            ->transaction()
+            ->with('category')
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->get();
+
+        return response()->json(['result' => $transactions]);
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Создание транзакции текущего пользователя.
      */
-    public function create()
+    public function store(StoreTransactionRequest $request): JsonResponse
     {
-        //
+        $transaction = $request->user()
+            ->transaction()
+            ->create($request->validated());
+
+        return response()->json([
+            'result' => $transaction->load('category'),
+        ], 201);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Просмотр конкретной транзакции.
      */
-    public function store(Request $request)
+    public function show(Transaction $transaction): JsonResponse
     {
-        //
+        Gate::authorize('view', $transaction);
+
+        return response()->json([
+            'result' => $transaction->load('category'),
+        ]);
     }
 
     /**
-     * Display the specified resource.
+     * Обновление транзакции.
      */
-    public function show(string $id)
+    public function update(UpdateTransactionRequest $request, Transaction $transaction): JsonResponse
     {
-        //
+        $transaction->update($request->validated());
+
+        return response()->json([
+            'result' => $transaction->refresh()->load('category'),
+        ]);
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Удаление транзакции.
      */
-    public function edit(string $id)
+    public function destroy(Transaction $transaction): JsonResponse
     {
-        //
-    }
+        Gate::authorize('delete', $transaction);
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
+        $transaction->delete();
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        return response()->json(['result' => true]);
     }
 }
