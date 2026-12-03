@@ -34,7 +34,9 @@ Route::middleware('auth:sanctum')->group(function () {
 	Route::post('/categories/delete/', [CategoryController::class, 'destroy']);
 
 	Route::post('/transactions/add/',  [TransactionController::class, 'store']);
-	Route::get('/transactions/',  [TransactionController::class, 'index']);
+	Route::post('/transactions/update/',  [TransactionController::class, 'update']);
+	Route::post('/transactions/delete/',  [TransactionController::class, 'destroy']);
+	//Route::get('/transactions/',  [TransactionController::class, 'index']);
 
 	Route::apiResource('categories', CategoryController::class);
 	Route::apiResource('transactions', TransactionController::class);
