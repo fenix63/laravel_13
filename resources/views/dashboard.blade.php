@@ -67,7 +67,7 @@
                             @foreach ($categories as $category)
                                 <option value="{{ $category->id }}"
                                         @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>
-                                    {{ $category->name }} ({{ $category->type === 'income' ? 'доход' : 'расход' }})
+                                    {{ $category->name }} ({{ $category->type === 'income' ? 'доход' : 'расход' }}){{ $allUsers ? ' — '.($category->user?->name ?? 'без пользователя') : '' }}
                                 </option>
                             @endforeach
                         </select>
@@ -87,6 +87,21 @@
                         @endif
                     </div>
                 </div>
+
+                <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">
+                    <label for="all_users" class="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                        <input type="checkbox" name="all_users" id="all_users" value="1"
+                               @checked($allUsers)
+                               class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+                        Все пользователи
+                    </label>
+
+                    @if ($allUsers)
+                        <span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                            Показаны транзакции всех пользователей
+                        </span>
+                    @endif
+                </div>
             </form>
 
             {{-- Таблица транзакций --}}
@@ -98,6 +113,11 @@
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                                     Дата
                                 </th>
+                                @if ($allUsers)
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                                        Пользователь
+                                    </th>
+                                @endif
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                                     Категория
                                 </th>
@@ -121,6 +141,12 @@
                                         {{ \Illuminate\Support\Carbon::parse($transaction->date)->format('d.m.Y') }}
                                     </td>
 
+                                    @if ($allUsers)
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
+                                            {{ $transaction->user?->name ?? '—' }}
+                                        </td>
+                                    @endif
+
                                     <td class="whitespace-nowrap px-6 py-4 text-sm">
                                         <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ $isIncome ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
                                             {{ $transaction->category?->name ?? 'Без категории' }}
@@ -137,7 +163,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-6 py-12 text-center text-sm text-gray-500">
+                                    <td colspan="{{ $allUsers ? 5 : 4 }}" class="px-6 py-12 text-center text-sm text-gray-500">
                                         Транзакций не найдено.
                                         @if ($filters !== [])
                                             <a href="{{ route('dashboard') }}" class="text-indigo-600 hover:text-indigo-800 underline">

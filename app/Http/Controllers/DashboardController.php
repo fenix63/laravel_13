@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Transaction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -12,27 +13,46 @@ use Illuminate\View\View;
 class DashboardController extends Controller
 {
     /**
-     * Дашборд со списком транзакций текущего пользователя
-     * и фильтрацией по дате и категории.
+     * Дашборд со списком транзакций и фильтрацией по дате и категории.
+     *
+     * По умолчанию показываются только транзакции текущего пользователя.
+     * Если установлен флаг «Все пользователи» — транзакции всех пользователей.
      */
     public function index(Request $request): View
     {
+		//Получение текущего пользователя
         $user = $request->user();
 
         $filters = $this->validatedFilters($request);
 
-        $categories = $user->category()
+		//Для определения режима "Все пользователи"
+        $allUsers = (bool) ($filters['all_users'] ?? false);
+        $userId = $allUsers ? null : $user->id;
+
+		//Получение категорий из БД.
+		//TODO: Нужно модифицировать.
+		//Если снята галочка "Все пользователи", то Нужно не просто забирать все категории текущего пользователя,
+		//А забирать только те категории, id которых есть в таблице transactions
+		//Тоже самое если галочка "Все пользователи" установлена. Нужно брать НЕ все категории всех пользователей,
+		//А только те категории пользователей, которые есть в таблице transactions
+        $categories = Category::query()
+            ->with('user')
+            ->when(
+                ! $allUsers,
+                fn (Builder $query) => $query->where('categories.user_id', $user->id),
+            )
             ->orderBy('name')
             ->get();
 
-        $transactions = $this->filteredQuery($user->id, $filters)
+        $transactions = $this->filteredQuery($userId, $filters)
             ->with('category')
+            ->when($allUsers, fn (Builder $query) => $query->with('user'))
             ->orderByDesc('transactions.date')
             ->orderByDesc('transactions.id')
             ->paginate(15)
             ->withQueryString();
 
-        $summary = $this->filteredQuery($user->id, $filters)
+        $summary = $this->filteredQuery($userId, $filters)
             ->join('categories', 'categories.id', '=', 'transactions.category_id')
             ->selectRaw("COALESCE(SUM(CASE WHEN categories.type = 'income' THEN transactions.amount ELSE 0 END), 0) as income")
             ->selectRaw("COALESCE(SUM(CASE WHEN categories.type = 'expense' THEN transactions.amount ELSE 0 END), 0) as expense")
@@ -45,6 +65,7 @@ class DashboardController extends Controller
             'transactions' => $transactions,
             'categories' => $categories,
             'filters' => $filters,
+            'allUsers' => $allUsers,
             'income' => $income,
             'expense' => $expense,
             'balance' => $income - $expense,
@@ -62,6 +83,7 @@ class DashboardController extends Controller
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date'],
             'category_id' => ['nullable', 'integer'],
+            'all_users' => ['nullable', 'boolean'],
         ]);
 
         $filters = array_filter(
@@ -80,14 +102,18 @@ class DashboardController extends Controller
     }
 
     /**
-     * Запрос транзакций пользователя с учётом фильтров.
+     * Запрос транзакций с учётом фильтров.
      *
+     * @param  int|null  $userId  null — транзакции всех пользователей.
      * @param  array<string, mixed>  $filters
      */
-    private function filteredQuery(int $userId, array $filters): Builder
+    private function filteredQuery(?int $userId, array $filters): Builder
     {
         return Transaction::query()
-            ->where('transactions.user_id', $userId)
+            ->when(
+                $userId !== null,
+                fn (Builder $query) => $query->where('transactions.user_id', $userId),
+            )
             ->when(
                 $filters['date_from'] ?? null,
                 fn (Builder $query, string $date) => $query->whereDate('transactions.date', '>=', $date),

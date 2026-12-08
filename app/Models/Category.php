@@ -24,7 +24,7 @@ class Category extends Model
 	 */
 	public function user(): BelongsTo
 	{
-		return $this->belongsTo(User::class, 'id','user_id');
+		return $this->belongsTo(User::class, 'user_id', 'id');
 	}
 
 	/**
@@ -65,6 +65,56 @@ class Category extends Model
 	 */
 	public static function index(string $userId): JsonResponse
 	{
+		//Все категории из таблицы категорий. Без фильтрации
+		$allCategories = Category::query()->get();
+
+		//Категории по конкретному пользователю
+		$categoriesByUserId = Category::query()
+			->where('user_id', $userId)
+			->get()
+		;
+
+		//Категории с пользователями. Извлекаются данные ещё и по пользователям
+		$categoriesWithUsers = Category::query()
+			->with('user')
+			->get()
+		;
+		$categoriesWithUsersJson = response()->json([$categoriesWithUsers]);
+
+		$categoriesByUserIdWithUsers = Category::query()
+			->with('user')
+			->where('user_id', $userId)
+			->get()
+		;
+
+		$categoriesByUserIdWithUsersJson = response()->json(['result' => $categoriesByUserIdWithUsers]);
+
+
+		//Получаем все транзакции
+		$allTransactions = Transaction::query()->get();
+
+		//Получаем транзакции по ID пользователя
+		$transactionsByUserId = response()->json([Transaction::query()
+			->where('user_id', $userId)
+			->get(['category_id'])]);
+
+		$transactionsByUserIdArray = (array) $transactionsByUserId->getData(true);
+		$transactionsByUserIdArray = array_shift($transactionsByUserIdArray);
+		$transactionsByUserIdArray = array_values($transactionsByUserIdArray);
+
+		$transactionsByUserIdWithUsers = response()->json(
+		[
+			'result'=>
+				Transaction::query()
+				->with('user')
+				->where('user_id', $userId)
+				->get()
+		]
+		);
+
+
+		//Теперь надо получить только те категории, которые есть в таблице transactions
+
 		return response()->json([
 			'result' => Category::query()
 				->where('user_id', $userId)
