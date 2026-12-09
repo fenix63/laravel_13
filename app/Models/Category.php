@@ -96,24 +96,22 @@ class Category extends Model
 		//Получаем транзакции по ID пользователя
 		$transactionsByUserId = response()->json([Transaction::query()
 			->where('user_id', $userId)
-			->get(['category_id'])]);
+			->get(['id','category_id'])]);
 
 		$transactionsByUserIdArray = (array) $transactionsByUserId->getData(true);
 		$transactionsByUserIdArray = array_shift($transactionsByUserIdArray);
-		$transactionsByUserIdArray = array_values($transactionsByUserIdArray);
-
-		$transactionsByUserIdWithUsers = response()->json(
-		[
-			'result'=>
-				Transaction::query()
-				->with('user')
-				->where('user_id', $userId)
-				->get()
-		]
-		);
+		$categoryIdList = array_unique(array_column($transactionsByUserIdArray,'category_id'));
 
 
 		//Теперь надо получить только те категории, которые есть в таблице transactions
+		$categories = response()->json(Category::query()
+			->with('user')
+			->where('user_id', $userId)
+			->whereIn('id', $categoryIdList)
+			->orderBy('name')
+			->get())
+		;
+
 
 		return response()->json([
 			'result' => Category::query()

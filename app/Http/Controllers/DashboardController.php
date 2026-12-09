@@ -35,14 +35,43 @@ class DashboardController extends Controller
 		//А забирать только те категории, id которых есть в таблице transactions
 		//Тоже самое если галочка "Все пользователи" установлена. Нужно брать НЕ все категории всех пользователей,
 		//А только те категории пользователей, которые есть в таблице transactions
-        $categories = Category::query()
-            ->with('user')
-            ->when(
-                ! $allUsers,
-                fn (Builder $query) => $query->where('categories.user_id', $user->id),
-            )
-            ->orderBy('name')
-            ->get();
+		if ($userId) {
+			$transactionsByUserId = response()->json([
+				Transaction::query()
+					->where('user_id', $userId)
+					->get(['id', 'category_id'])
+			]);
+			$transactionsByUserIdArray = (array)$transactionsByUserId->getData(true);
+			$transactionsByUserIdArray = array_shift($transactionsByUserIdArray);
+			$categoryIdList = array_unique(array_column($transactionsByUserIdArray, 'category_id'));
+
+			$categories = Category::query()
+				->with('user')
+				->when(
+					! $allUsers,
+					fn (Builder $query) => $query->where('categories.user_id', $user->id)->whereIn('id', $categoryIdList),
+				)
+				->orderBy('name')
+				->get();
+		}else{
+			$transactionsByAllUsers = response()->json([
+				Transaction::query()
+					->get(['category_id'])
+			]);
+			$transactionsByAllUsersArray = (array)$transactionsByAllUsers->getData(true);
+			$transactionsByAllUsersArray = array_shift($transactionsByAllUsersArray);
+			$categoryIdList = array_unique(array_column($transactionsByAllUsersArray, 'category_id'));
+
+			$categories = Category::query()
+				->with('user')
+				->whereIn('id', $categoryIdList)
+				->orderBy('name')
+				->get();
+		}
+
+
+
+
 
         $transactions = $this->filteredQuery($userId, $filters)
             ->with('category')
