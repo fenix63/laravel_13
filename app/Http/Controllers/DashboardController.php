@@ -29,6 +29,9 @@ class DashboardController extends Controller
         $allUsers = (bool) ($filters['all_users'] ?? false);
         $userId = $allUsers ? null : $user->id;
 
+		//Для определения режима "Текущий месяц" (поля «Дата с»/«Дата по» при этом неактивны)
+        $currentMonth = (bool) ($filters['current_month'] ?? false);
+
 		//Получение категорий из БД.
 		//TODO: Нужно модифицировать.
 		//Если снята галочка "Все пользователи", то Нужно не просто забирать все категории текущего пользователя,
@@ -95,6 +98,7 @@ class DashboardController extends Controller
             'categories' => $categories,
             'filters' => $filters,
             'allUsers' => $allUsers,
+            'currentMonth' => $currentMonth,
             'income' => $income,
             'expense' => $expense,
             'balance' => $income - $expense,
@@ -113,12 +117,19 @@ class DashboardController extends Controller
             'date_to' => ['nullable', 'date'],
             'category_id' => ['nullable', 'integer'],
             'all_users' => ['nullable', 'boolean'],
+            'current_month' => ['nullable', 'boolean'],
         ]);
 
         $filters = array_filter(
             $filters,
             fn ($value) => $value !== null && $value !== '',
         );
+
+        //Если установлен чекбокс «Текущий месяц», поля «Дата с»/«Дата по» деактивированы,
+        //поэтому их значения игнорируются и период берётся текущим месяцем.
+        if ((bool) ($filters['current_month'] ?? false)) {
+            unset($filters['date_from'], $filters['date_to']);
+        }
 
         if (isset($filters['date_from'], $filters['date_to'])
             && Carbon::parse($filters['date_from'])->gt(Carbon::parse($filters['date_to']))) {
@@ -154,6 +165,14 @@ class DashboardController extends Controller
             ->when(
                 $filters['category_id'] ?? null,
                 fn (Builder $query, int|string $categoryId) => $query->where('transactions.category_id', $categoryId),
+            )
+            ->when(
+                $filters['current_month'] ?? null,
+                function (Builder $query) {
+                    $query
+                        ->whereDate('transactions.date', '>=', Carbon::now()->startOfMonth()->toDateString())
+                        ->whereDate('transactions.date', '<=', Carbon::now()->endOfMonth()->toDateString());
+                },
             );
     }
 }

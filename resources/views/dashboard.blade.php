@@ -40,12 +40,16 @@
 
             {{-- Фильтры --}}
             <form method="GET" action="{{ route('dashboard') }}"
+                  x-data="{ currentMonth: @js($currentMonth) }"
                   class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
                         <label for="date_from" class="block text-sm font-medium text-gray-700">Дата с</label>
                         <input type="date" name="date_from" id="date_from"
                                value="{{ $filters['date_from'] ?? '' }}"
+                               :disabled="currentMonth"
+                               :class="{ 'bg-gray-100 text-gray-400 cursor-not-allowed': currentMonth }"
+                               @disabled($currentMonth)
                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
                     </div>
 
@@ -53,6 +57,9 @@
                         <label for="date_to" class="block text-sm font-medium text-gray-700">Дата по</label>
                         <input type="date" name="date_to" id="date_to"
                                value="{{ $filters['date_to'] ?? '' }}"
+                               :disabled="currentMonth"
+                               :class="{ 'bg-gray-100 text-gray-400 cursor-not-allowed': currentMonth }"
+                               @disabled($currentMonth)
                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
                         @error('date_to')
                             <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
@@ -89,6 +96,14 @@
                 </div>
 
                 <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">
+                    <label for="current_month" class="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                        <input type="checkbox" name="current_month" id="current_month" value="1"
+                               x-model="currentMonth"
+                               @checked($currentMonth)
+                               class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+                        Текущий месяц
+                    </label>
+
                     <label for="all_users" class="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
                         <input type="checkbox" name="all_users" id="all_users" value="1"
                                @checked($allUsers)
